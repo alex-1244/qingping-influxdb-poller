@@ -1,16 +1,36 @@
 import logging
+import time
 
 from influxdb import InfluxDBClient
 
 logger = logging.getLogger(__name__)
+
+MAX_CONNECT_RETRIES = 10
+CONNECT_RETRY_INTERVAL = 3  # seconds
 
 
 class InfluxWriter:
     def __init__(self, host: str, port: int, database: str):
         self._database = database
         self._client = InfluxDBClient(host=host, port=port, database=database)
-        self._client.create_database(database)
-        logger.info("InfluxDB connected: %s:%d/%s", host, port, database)
+        self._ensure_database(database, host, port)
+
+    def _ensure_database(self, database: str, host: str, port: int) -> None:
+        for attempt in range(1, MAX_CONNECT_RETRIES + 1):
+            try:
+                self._client.create_database(database)
+                logger.info("InfluxDB connected: %s:%d/%s", host, port, database)
+                return
+            except Exception:
+                if attempt == MAX_CONNECT_RETRIES:
+                    raise
+                logger.warning(
+                    "InfluxDB not ready (attempt %d/%d), retrying in %ds...",
+                    attempt,
+                    MAX_CONNECT_RETRIES,
+                    CONNECT_RETRY_INTERVAL,
+                )
+                time.sleep(CONNECT_RETRY_INTERVAL)
 
     def write_readings(self, devices: list[dict]) -> int:
         """Extract sensor data from device payloads and write to InfluxDB.
