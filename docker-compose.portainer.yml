@@ -40,7 +40,7 @@ services:
         exec /run.sh
 
   poller:
-    image: 192.168.0.104:5000/qingping-poller:latest
+    image: localhost:5000/qingping-poller:latest
     environment:
       - QINGPING_APP_KEY=${QINGPING_APP_KEY}
       - QINGPING_APP_SECRET=${QINGPING_APP_SECRET}
