@@ -52,7 +52,13 @@ def _load_devices(client) -> list[tuple[str, str]]:
 def _seed_cursors(devices, writer, chunk_seconds) -> dict[str, BackfillCursor]:
     cursors = {}
     for mac, name in devices:
-        seed = writer.earliest_timestamp(mac)
+        try:
+            seed = writer.earliest_timestamp(mac)
+        except Exception:
+            logger.error(
+                "%s (%s): failed to query earliest point from InfluxDB", name, mac
+            )
+            raise
         if seed is None:
             seed = int(time.time())
             logger.info("%s (%s): no data in InfluxDB, starting from now", name, mac)
@@ -132,7 +138,7 @@ def run() -> None:
             logger.exception("Unexpected error — retrying next cycle")
 
         # Sleep in small increments so we respond to shutdown signals promptly
-        for _ in range(config.BACKFILL_INTERVAL_SECONDS):
+        for _ in range(max(1, config.BACKFILL_INTERVAL_SECONDS)):
             if _shutdown:
                 break
             time.sleep(1)
