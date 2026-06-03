@@ -40,7 +40,7 @@ services:
         exec /run.sh
 
   poller:
-    image: 192.168.0.104:5000/qingping-poller:latest
+    image: localhost:5000/qingping-poller:latest
     environment:
       - QINGPING_APP_KEY=${QINGPING_APP_KEY}
       - QINGPING_APP_SECRET=${QINGPING_APP_SECRET}
@@ -48,6 +48,23 @@ services:
       - INFLUXDB_PORT=${INFLUXDB_PORT:-8086}
       - INFLUXDB_DATABASE=${INFLUXDB_DATABASE:-airquality}
       - POLL_INTERVAL_SECONDS=${POLL_INTERVAL_SECONDS:-3600}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+
+  backfill:
+    image: localhost:5000/qingping-poller:latest
+    command: ["python", "-u", "backfill.py"]
+    environment:
+      - QINGPING_APP_KEY=${QINGPING_APP_KEY}
+      - QINGPING_APP_SECRET=${QINGPING_APP_SECRET}
+      - INFLUXDB_HOST=${INFLUXDB_HOST:-influxdb}
+      - INFLUXDB_PORT=${INFLUXDB_PORT:-8086}
+      - INFLUXDB_DATABASE=${INFLUXDB_DATABASE:-airquality}
+      - BACKFILL_CHUNK_DAYS=${BACKFILL_CHUNK_DAYS:-7}
+      - BACKFILL_INTERVAL_SECONDS=${BACKFILL_INTERVAL_SECONDS:-600}
+      - BACKFILL_EMPTY_LIMIT=${BACKFILL_EMPTY_LIMIT:-4}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
     depends_on:
       - influxdb

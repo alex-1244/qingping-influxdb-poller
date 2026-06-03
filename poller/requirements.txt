@@ -1,2 +1,2 @@
 requests
-influxdb
+influxdb>=5,<6

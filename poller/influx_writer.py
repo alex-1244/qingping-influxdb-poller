@@ -81,7 +81,7 @@ class InfluxWriter:
 
         return len(points)
 
-    def write_history(self, mac: str, readings: list[dict]) -> int:
+    def write_history(self, mac: str, device_name: str, readings: list[dict]) -> int:
         """Write historical readings (from get_device_history) to InfluxDB.
 
         Returns the number of points written.
@@ -104,7 +104,7 @@ class InfluxWriter:
             points.append(
                 {
                     "measurement": "air_quality",
-                    "tags": {"device_mac": mac, "device_name": "backfill"},
+                    "tags": {"device_mac": mac, "device_name": device_name},
                     "time": ts,
                     "fields": fields,
                 }
@@ -122,3 +122,14 @@ class InfluxWriter:
             return 0
 
         return len(points)
+
+    def earliest_timestamp(self, mac: str) -> int | None:
+        """Epoch seconds of the oldest air_quality point for a device, or None."""
+        result = self._client.query(
+            "SELECT * FROM air_quality WHERE device_mac = $mac "
+            "ORDER BY time ASC LIMIT 1",
+            bind_params={"mac": mac},
+            epoch="s",
+        )
+        points = list(result.get_points())
+        return points[0]["time"] if points else None

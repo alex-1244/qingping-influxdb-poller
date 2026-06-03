@@ -31,6 +31,15 @@ services:
       - influxdb
     restart: unless-stopped
 
+  backfill:
+    build: ./poller
+    command: ["python", "-u", "backfill.py"]
+    env_file:
+      - .env
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+
 volumes:
   influxdb_data:
   grafana_data:

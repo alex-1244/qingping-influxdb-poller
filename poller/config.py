@@ -28,3 +28,7 @@ INFLUXDB_PORT: int = int(os.environ.get("INFLUXDB_PORT", "8086"))
 INFLUXDB_DATABASE: str = os.environ.get("INFLUXDB_DATABASE", "airquality")
 POLL_INTERVAL_SECONDS: int = int(os.environ.get("POLL_INTERVAL_SECONDS", "3600"))
 LOG_LEVEL: str = os.environ.get("LOG_LEVEL", "INFO").upper()
+
+BACKFILL_CHUNK_DAYS: int = int(os.environ.get("BACKFILL_CHUNK_DAYS", "7"))
+BACKFILL_INTERVAL_SECONDS: int = int(os.environ.get("BACKFILL_INTERVAL_SECONDS", "600"))
+BACKFILL_EMPTY_LIMIT: int = int(os.environ.get("BACKFILL_EMPTY_LIMIT", "4"))
